@@ -2,6 +2,8 @@
 
 Full-screen TV page for December 2026 invoicing. It cycles through an overview, a team race and a rep leaderboard for the 1-5 and 6+ teams, 15 seconds per slide.
 
+Live at https://nko614.github.io/holiday-push-tv/ (GitHub Pages, served from `main`). The repo and the page are public.
+
 Files: `index.html`, `grinch.jpg`, `channel-grinch.jpg`. They have to sit in the same folder on any static host.
 
 Add `#one-to-five` or `#six-plus` to the address to show one team only.
@@ -13,7 +15,7 @@ All data is in the `<script type="application/json" id="seed">` line of `index.h
 1. Take a screenshot of the latest invoicing results for each team.
 2. Give the screenshots to Claude in this folder and ask it to update the data.
 3. Claude sets each rep's `amount`, adds reps that are new, and sets `asOf` (date of the figures) and `updatedAt` (UTC time) for the team.
-4. Commit and push.
+4. Commit and push. GitHub Pages rebuilds in about a minute.
 
 A new rep needs a `team` code. The screenshots do not show it, so Claude has to ask.
 
