@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Holiday Push TV</title>
+<meta name="claude:search" content="A full-screen TV display for December invoicing that cycles on its own through the 1–5 and 6+ teams. Each team gets an overview with its goal progress and Christmas lights, a team race, and a rep leaderboard. Dark Christmas look in Odoo purple, teal and gold, sized for a 16:9 screen like digital signage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@500;600;700&display=swap">
+<style>
+/* One 1920x1080 stage, scaled to fit any screen. Single dark look on purpose: it runs on TVs. */
+:root{--gold:#E4A900;--berry:#d2384a;--snow:#fbf7fa;--muted:#c9b4c4;--plum:#714B67;--teal:#017E84;--line:rgba(251,247,250,.14);
+  --bg:#0c1f22;--glow:rgba(1,126,132,.55);--card:rgba(14,52,55,.97);--g1:var(--gold);--g2:var(--snow);--ring:#E4A900;
+  --display:"Bricolage Grotesque",system-ui,"Segoe UI",sans-serif;--body:"Inter",system-ui,"Segoe UI",sans-serif;color-scheme:dark}
+html,body{height:100%;margin:0;overflow:hidden;background:#05080f;color:var(--snow);font-family:var(--body);cursor:none}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%);transform-origin:center;overflow:hidden;
+  background:radial-gradient(1400px 600px at 50% -15%,var(--glow),transparent 70%),var(--bg);transition:background .8s}
+#stage[data-team=sixplus]{--bg:#121831;--glow:rgba(60,78,150,.55);--card:rgba(28,37,74,.97);--g1:var(--berry);--g2:var(--gold);--ring:#7ab830}
+#snow{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#snow{display:none}}
+</style>
+</head>
+<body>
+<div id="stage" data-team="onefive">
+<canvas id="snow" width="1920" height="1080" aria-hidden="true"></canvas>
+
+<style>
+.garland{position:absolute;left:0;right:0;top:0;height:16px;background:repeating-linear-gradient(135deg,var(--g1) 0 14px,var(--g2) 14px 28px)}
+header{position:absolute;left:64px;right:64px;top:44px;height:150px;display:flex;justify-content:space-between;align-items:center;gap:40px}
+.kicker{font-size:24px;font-weight:600;color:var(--gold)}
+h1{font-family:var(--display);font-weight:800;font-size:76px;line-height:1;margin:8px 0 0;letter-spacing:-.02em}
+h1 b{color:var(--gold)}
+.side{display:flex;align-items:center;gap:36px}
+.badge{display:flex;align-items:center;gap:18px}
+.pic{position:relative;width:112px;height:112px;flex:none}
+.pic img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:5px solid var(--ring);box-shadow:0 0 0 4px var(--bg),0 0 30px var(--ring)}
+.pic .hat{position:absolute;left:6px;top:-42px;width:100px;transform:rotate(-9deg)}
+.tag{position:absolute;right:-14px;bottom:-10px;background:var(--snow);color:#13240a;font-size:14px;font-weight:800;border-radius:8px;padding:3px 9px;transform:rotate(6deg);white-space:nowrap}
+.bubble{position:relative;max-width:400px;background:var(--ring);color:#13240a;font-weight:700;font-size:22px;line-height:1.25;border-radius:16px;padding:12px 16px}
+.bubble::before{content:"";position:absolute;left:-10px;top:50%;margin-top:-10px;border:10px solid transparent;border-left:0;border-right-color:var(--ring)}
+.upd{text-align:right;font-size:22px;color:var(--muted);line-height:1.35}
+.upd b{display:block;color:var(--snow);font-size:28px}
+</style>
+<div class="garland" aria-hidden="true"></div>
+<header>
+  <div>
+    <div class="kicker">December 2026 invoicing</div>
+    <h1 id="title"><b>1–5</b> Team Holiday Push</h1>
+  </div>
+  <div class="side">
+    <div class="badge" id="badge"></div>
+    <div class="upd">Last updated<b id="updDate"></b><span id="updTime"></span></div>
+  </div>
+</header>
+
+<style>
+#slides{position:absolute;left:64px;right:64px;top:222px;bottom:110px}
+.slide{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;transition:opacity .9s ease;pointer-events:none}
+.slide.on{opacity:1}
+.panel{border:1px solid var(--line);border-radius:28px;background:var(--card);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.h2{font-family:var(--display);font-weight:800;font-size:52px;margin:0 0 24px;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:baseline}
+.h2 span{font-family:var(--body);font-size:24px;font-weight:600;color:var(--muted);letter-spacing:0}
+.num{font-variant-numeric:tabular-nums}
+
+/* overview */
+.ov{display:grid;grid-template-columns:1080px 1fr;gap:40px;height:100%}
+.ov .panel{padding:40px 48px;display:flex;flex-direction:column;justify-content:space-between}
+.lbl{font-size:26px;font-weight:600;color:var(--muted)}
+.big{font-family:var(--display);font-weight:800;font-size:168px;line-height:.95;letter-spacing:-.035em;margin-top:6px}
+.big small{font-size:.4em;color:var(--muted);letter-spacing:-.01em}
+.goal{font-size:34px;color:var(--muted);margin-top:10px}.goal b{color:var(--snow)}
+.bar{position:relative;height:54px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);overflow:hidden}
+.fill{position:absolute;top:0;bottom:0;left:0;min-width:28px;border-radius:999px;background:repeating-linear-gradient(135deg,var(--berry) 0 14px,var(--snow) 14px 28px);box-shadow:0 0 20px rgba(210,56,74,.6)}
+.ticks{display:flex;justify-content:space-between;font-size:22px;color:var(--muted);margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.stat{border:1px solid var(--line);border-radius:18px;padding:16px 20px;background:rgba(255,255,255,.04)}
+.stat .v{font-family:var(--display);font-weight:800;font-size:46px;white-space:nowrap;margin-top:2px}
+.stat .lbl{font-size:21px}
+.art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.art svg{width:100%;height:640px}
+.cap{font-size:26px;color:var(--muted)}.cap b{color:var(--gold)}
+.top3{display:flex;gap:16px}
+.top3 div{flex:1;display:flex;align-items:baseline;gap:12px;border-radius:16px;padding:12px 18px;background:rgba(228,169,0,.1);border:1px solid rgba(228,169,0,.35)}
+.top3 i{font-style:normal;font-family:var(--display);font-weight:800;font-size:26px;color:var(--gold)}
+.top3 b{font-family:var(--display);font-size:32px}
+.top3 span{margin-left:auto;font-size:26px;font-weight:600}
+
+/* race */
+.race{padding:36px 48px;height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+.lanes{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:14px}
+.lane{display:grid;grid-template-columns:420px minmax(0,1fr);gap:24px;align-items:center}
+.who{display:flex;align-items:center;gap:16px}
+.rank{font-family:var(--display);font-weight:800;font-size:30px;color:var(--bg);background:var(--muted);border-radius:10px;width:50px;text-align:center}
+.lane.first .rank{background:var(--gold)}
+.tname{font-family:var(--display);font-weight:800;font-size:46px}
+.tamt{margin-left:auto;font-size:34px;font-weight:600;color:var(--muted)}
+.lane.first .tamt{color:var(--gold)}
+.track{position:relative;height:var(--lh);border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.1));border:1px solid var(--line);overflow:hidden}
+.track::before{content:"";position:absolute;left:0;right:0;bottom:18px;border-top:3px dashed rgba(251,247,250,.2)}
+.track::after{content:"";position:absolute;right:0;top:0;bottom:0;width:18px;background:repeating-conic-gradient(var(--snow) 0 25%,#1a1530 0 50%) 0 0/18px 18px;opacity:.85}
+.runner{position:absolute;bottom:4px;height:calc(var(--lh) - 10px);transition:left 2s cubic-bezier(.2,.8,.2,1)}
+.runner svg{height:100%;width:auto;display:block;animation:hop .5s ease-in-out infinite}
+.lane.first .runner svg{filter:drop-shadow(0 0 12px rgba(228,169,0,.7))}
+.trail{position:absolute;left:0;bottom:18px;height:3px;background:linear-gradient(90deg,transparent,var(--gold));transition:width 2s cubic-bezier(.2,.8,.2,1)}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* board */
+.board{padding:36px 48px;height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+.grid{flex:1;display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,minmax(0,1fr));gap:12px 16px}
+.cell{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;border-radius:14px;padding:0 16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.cell .r{font-family:var(--display);font-weight:800;font-size:22px;color:var(--muted)}
+.cell .c{font-family:var(--display);font-weight:800;font-size:30px;line-height:1.05}
+.cell .a{font-size:22px;font-weight:600;color:var(--muted)}
+.cell.lead{background:rgba(228,169,0,.14);border-color:var(--gold)}
+.cell.lead .c,.cell.lead .r{color:var(--gold)}
+.cell.coal .c{color:var(--muted)}
+.pips{display:flex;gap:4px;align-items:center}
+.pips svg{width:26px;height:26px}
+.legend{font-size:22px;color:var(--muted);margin-top:16px}
+</style>
+<main id="slides"></main>
+
+<style>
+footer{position:absolute;left:64px;right:64px;bottom:34px;height:56px;display:flex;gap:12px}
+.chip{position:relative;flex:1;border-radius:999px;border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.03)}
+.chip i{position:absolute;top:0;bottom:0;left:0;width:0;background:rgba(228,169,0,.22)}
+.chip span{position:relative;white-space:nowrap}
+.chip.on{color:var(--snow);border-color:var(--gold)}
+.chip.on i{animation:grow var(--dur) linear forwards}
+.chip.done i{width:100%;background:rgba(228,169,0,.08)}
+@keyframes grow{to{width:100%}}
+</style>
+<footer id="chips"></footer>
+</div>
+
+<script type="application/json" id="seed">{"onefive": {"asOf": "2026-12-21", "goal": 500000, "reps": [{"code": "SAGUI", "amount": 27765.46, "team": "KEDO"}, {"code": "RIJU", "amount": 13204.33, "team": "MCAR"}, {"code": "EVMCD", "amount": 11275.68, "team": "NISZ"}, {"code": "ANSTI", "amount": 9613.07, "team": "MIST"}, {"code": "LUKHO", "amount": 9505.98, "team": "NEMG"}, {"code": "JAFAB", "amount": 9257.55, "team": "NEMG"}, {"code": "DUCO", "amount": 8589.37, "team": "KEDO"}, {"code": "BRHEN", "amount": 7679.2, "team": "MIST"}, {"code": "ESTSA", "amount": 3301.8, "team": "NEMG"}, {"code": "GAKE", "amount": 1579.29, "team": "KEDO"}, {"code": "KYLKN", "amount": 1320.0, "team": "NISZ"}, {"code": "ANBOE", "amount": 705.62, "team": "NISZ"}, {"code": "COBRA", "amount": 657.7, "team": "MIST"}, {"code": "EVATS", "amount": 562.03, "team": "MCAR"}, {"code": "HASCH", "amount": 460.2, "team": "NISZ"}, {"code": "COBAK", "amount": 441.16, "team": "MIST"}, {"code": "DUBOL", "amount": 389.6, "team": "MCAR"}, {"code": "ANFRA", "amount": 261.7, "team": "NEMG"}, {"code": "POLD", "amount": 249.5, "team": "MCAR"}, {"code": "PATKE", "amount": 218.84, "team": "NISZ"}, {"code": "ALMAM", "amount": 31.1, "team": "NISZ"}, {"code": "CWH", "amount": 31.1, "team": "NEMG"}, {"code": "IARUS", "amount": 61.76, "team": "MCAR"}, {"code": "DEBAN", "amount": 31.1, "team": "KEDO"}, {"code": "TIMG", "amount": -863.34, "team": "NEMG"}, {"code": "Everyone else", "amount": 0, "team": ""}], "updatedAt": "2026-12-21T14:56:00Z"}, "sixplus": {"asOf": "2026-12-21", "goal": 4500000, "reps": [{"code": "ANMIC", "amount": 64581.26, "team": "ALEI"}, {"code": "KADI", "amount": 58274.97, "team": "MAND"}, {"code": "AABA", "amount": 57231.65, "team": "MAND"}, {"code": "TYJO", "amount": 27126.63, "team": "ZUPE"}, {"code": "CLEN", "amount": 26402.9, "team": "ALMA"}, {"code": "JODE", "amount": 19445.67, "team": "ALEI"}, {"code": "BRBA", "amount": 7022.4, "team": "ALMA"}, {"code": "ARELL", "amount": 6420, "team": "ZUPE"}, {"code": "HSTA", "amount": 6358.93, "team": "ZUPE"}, {"code": "RKEL", "amount": 5309.69, "team": "KEIH"}, {"code": "MLIP", "amount": 3870.01, "team": "ALEI"}, {"code": "GRJO", "amount": 3613.11, "team": "KEIH"}, {"code": "SAON", "amount": 3307.6, "team": "MAND"}, {"code": "KRCO", "amount": 1526.68, "team": "ALEI"}, {"code": "BEGO", "amount": 1157.81, "team": "KEIH"}, {"code": "CHDI", "amount": 1068.9, "team": "ALMA"}, {"code": "SAGE", "amount": 1068, "team": "KEIH"}, {"code": "MIEN", "amount": 952.5, "team": "MAND"}, {"code": "SECL", "amount": 798.25, "team": "ALMA"}, {"code": "STSH", "amount": 225.6, "team": "ALEI"}, {"code": "HHEA", "amount": 366.6, "team": "KEIH"}, {"code": "CHRK", "amount": 69.38, "team": "MAND"}, {"code": "IBAL", "amount": 61.1, "team": "ZUPE"}, {"code": "Everyone else", "amount": 0, "team": ""}], "updatedAt": "2026-12-21T14:57:00Z"}}</script>
+<script>
+{
+const SECONDS = 15;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = (n, d = 2) => n.toLocaleString("en-US", {style:"currency", currency:"USD", minimumFractionDigits:d, maximumFractionDigits:d});
+const short = n => Math.abs(n) >= 1e6 ? "$" + (n/1e6).toFixed(2).replace(/\.?0+$/, "") + "M" : Math.abs(n) >= 1e3 ? "$" + (n/1e3).toFixed(1).replace(/\.0$/, "") + "K" : usd(n, 0);
+const isGroup = r => /^everyone else$/i.test(r.code);
+
+const TEAMS = {
+  onefive: {name: "1–5", race: "Gingerbread race", board: "Stockings on the mantel", tiers: [0.01, 2500, 5000, 10000, 20000, 40000], art: "Light the tree",
+    badge: `<div class="pic"><img src="grinch.jpg" alt="Our Scrooge">
+      <svg class="hat" viewBox="0 0 76 60" aria-hidden="true"><rect x="16" y="2" width="44" height="44" rx="3" fill="#141016"/><rect x="16" y="32" width="44" height="9" fill="#714B67"/><rect x="22" y="33" width="4" height="7" fill="#E4A900"/><ellipse cx="38" cy="48" rx="37" ry="8" fill="#141016"/><ellipse cx="38" cy="46" rx="30" ry="4" fill="#2a2230"/></svg>
+      <span class="tag">Bah, humbug!</span></div><div class="bubble">Scrooge is cancelling Christmas if we don't hit our goal</div>`},
+  sixplus: {name: "6+", race: "Reindeer race", board: "Down the chimneys", tiers: [0.01, 10000, 25000, 50000, 100000, 200000], art: "Light up the house",
+    badge: `<div class="pic"><img src="channel-grinch.jpg" alt="Our Grinch"><span class="tag">The Grinch</span></div><div class="bubble">Don't let Channel steal Christmas</div>`}
+};
+
+/* ---------- drawings ---------- */
+const COLORS = ["#E4A900", "#d2384a", "#fbf7fa", "#21b3b9", "#c77db5"];
+function bulbs(pos, total, goal) {
+  const per = (goal || Infinity) / 50;
+  return pos.map(([x, y], i) => {
+    const f = Math.max(0, Math.min(1, (total - i * per) / per)), c = COLORS[i % 5];
+    return `<circle cx="${x}" cy="${y}" r="5.5" fill="#1a1530" stroke="rgba(251,247,250,.3)"/>` +
+      (f > 0 ? `<circle cx="${x}" cy="${y}" r="5.5" fill="${c}" opacity="${(0.35 + 0.65 * f).toFixed(2)}" style="filter:drop-shadow(0 0 ${3 + 6 * f}px ${c})"/>` : "");
+  }).join("");
+}
+function treeSvg(total, goal) {
+  let out = `<rect x="135" y="290" width="30" height="30" rx="3" fill="#5a3a2c"/>`;
+  [[40, 260, 130], [95, 280, 205], [160, 300, 295]].forEach(([top, w, bot], i) => {
+    out += `<polygon points="150,${top} ${150 - w/2 + 10},${bot} ${150 + w/2 - 10},${bot}" fill="${i % 2 ? "#016a6f" : "#017E84"}" stroke="#0b4f52" stroke-width="2" stroke-linejoin="round"/>`;
+  });
+  const star = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 8 : 18, a = -Math.PI/2 + i * Math.PI/5; star.push((150 + r*Math.cos(a)).toFixed(1) + "," + (30 + r*Math.sin(a)).toFixed(1)); }
+  out += `<polygon points="${star.join(" ")}" fill="${total >= goal ? "#E4A900" : "#6b5a3a"}" stroke="#E4A900" stroke-width="1.5"/>`;
+  const rows = [[285,11,230],[255,9,190],[225,8,150],[195,7,200],[168,6,150],[140,4,110],[118,3,140],[92,2,90]];
+  const pos = []; rows.forEach(([y, n, w]) => { for (let i = 0; i < n; i++) pos.push([150 - w/2 + i * w/(n - 1), y]); });
+  return `<svg viewBox="0 0 300 330" role="img" aria-label="Christmas tree of 50 lights">${out}${bulbs(pos.slice(0, 50), total, goal)}</svg>`;
+}
+function houseSvg(total, goal) {
+  const lit = total >= goal / 2, win = lit ? "#ffd36b" : "#3a4370";
+  let out = `<rect x="200" y="40" width="30" height="60" fill="#8a3b32" stroke="#5a2620" stroke-width="2"/><rect x="195" y="34" width="40" height="10" rx="2" fill="#a54a3f"/><rect x="195" y="30" width="40" height="6" rx="3" fill="#fbf7fa"/>
+    <rect x="45" y="130" width="210" height="130" fill="#2c2547" stroke="#1a1530" stroke-width="2"/>
+    <polygon points="25,138 150,40 275,138" fill="#3b1f2f" stroke="#1a1530" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M25 138 L150 40 L275 138" fill="none" stroke="#fbf7fa" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
+  [[70,160],[180,160]].forEach(([x, y]) => { out += `<rect x="${x}" y="${y}" width="50" height="40" rx="3" fill="${win}" stroke="#1a1530" stroke-width="3"/><path d="M${x+25} ${y} V${y+40} M${x} ${y+20} H${x+50}" stroke="#1a1530" stroke-width="3"/>`; });
+  out += `<rect x="130" y="190" width="40" height="70" rx="4" fill="#714B67" stroke="#1a1530" stroke-width="2"/><circle cx="162" cy="228" r="2.5" fill="#E4A900"/>
+    <circle cx="150" cy="210" r="9" fill="none" stroke="#017E84" stroke-width="5"/><circle cx="150" cy="201" r="2" fill="#d2384a"/>
+    <rect x="20" y="258" width="260" height="14" rx="7" fill="#fbf7fa" opacity=".9"/>
+    <polygon points="150,56 155,68 168,68 158,76 162,88 150,81 138,88 142,76 132,68 145,68" fill="${total >= goal ? "#E4A900" : "#6b5a3a"}" stroke="#E4A900" stroke-width="1.2"/>`;
+  const pos = [];
+  for (let i = 0; i < 12; i++) pos.push([52 + i * (196/11), 136]);
+  [[128,258],[128,236],[128,214],[128,192],[150,184],[172,192],[172,214],[172,236]].forEach(p => pos.push(p));
+  for (let i = 0; i < 15; i++) { const t = (i + .5)/15; pos.push([25 + t*125, 138 - t*98 + 6]); }
+  for (let i = 0; i < 15; i++) { const t = (i + .5)/15; pos.push([150 + t*125, 40 + t*98 + 6]); }
+  return `<svg viewBox="0 0 300 280" role="img" aria-label="House with 50 Christmas lights">${out}${bulbs(pos, total, goal)}</svg>`;
+}
+function gingerbread(color) { return `<svg viewBox="0 0 52 60" aria-hidden="true">
+  <path d="M20 34 L8 50 M32 34 L44 46" stroke="#a9632f" stroke-width="10" stroke-linecap="round"/>
+  <path d="M8 50 l-2 2 M44 46 l2 2" stroke="#fbf7fa" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M18 22 L4 16 M34 22 L48 28" stroke="#a9632f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M5 13 l-1 6 M47 25 l1 6" stroke="#fbf7fa" stroke-width="2" stroke-linecap="round"/>
+  <rect x="15" y="17" width="22" height="22" rx="10" fill="#b5713b"/><circle cx="26" cy="11" r="10" fill="#b5713b"/>
+  <circle cx="22.5" cy="9.5" r="1.4" fill="#2a1a10"/><circle cx="29.5" cy="9.5" r="1.4" fill="#2a1a10"/>
+  <path d="M22 14 q4 3 8 0" stroke="#fbf7fa" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <circle cx="26" cy="23" r="2.4" fill="${color}"/><circle cx="26" cy="30" r="2.4" fill="${color}"/>
+  <path d="M19 19 q7 3 14 0" stroke="${color}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`; }
+function reindeer(color) { return `<svg viewBox="0 0 80 58" aria-hidden="true">
+  <path d="M60 14 l-3-9 M60 14 l4-10 M58 8 l-5-3 M63 6 l5-3 M66 15 l2-10 M66 15 l7-8 M68 9 l5 0" stroke="#d9b88a" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <path d="M14 36 l-8 14 M20 38 l-2 16 M48 38 l6 15 M54 36 l12 10" stroke="#6b4428" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M6 50 l-2 2 M18 54 l-2 1 M54 53 l1 2 M66 46 l2 1" stroke="#2a1a10" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="34" cy="32" rx="24" ry="11" fill="#8b5a33"/><ellipse cx="34" cy="36" rx="18" ry="5" fill="#b98457"/>
+  <path d="M10 28 q-6 -4 -3 -8 q3 3 6 3z" fill="#fbf7fa"/><path d="M52 28 Q56 18 62 16 L67 22 Q62 26 58 34Z" fill="#8b5a33"/>
+  <ellipse cx="66" cy="19" rx="8" ry="5.5" fill="#8b5a33" transform="rotate(18 66 19)"/><circle cx="73" cy="22" r="2.4" fill="#2a1a10"/>
+  <circle cx="65" cy="16.5" r="1.3" fill="#1a1530"/><path d="M60 13 q-4 -4 -1 -6 q2 3 4 4z" fill="#6b4428"/>
+  <rect x="24" y="21" width="20" height="12" rx="3" fill="${color}"/><path d="M24 33 l3 4 l3 -4 l3 4 l3 -4 l3 4 l3 -4 l3 4" fill="${color}"/>
+  <path d="M54 26 q5 3 9 0" stroke="${color}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="58" cy="30" r="2" fill="#E4A900"/></svg>`; }
+const GIFT = ["#d2384a","#017E84","#E4A900","#714B67","#21b3b9","#fbf7fa"];
+const giftPip = i => `<svg viewBox="0 0 20 20"><rect x="2" y="6" width="16" height="13" rx="2" fill="${GIFT[i]}"/><rect x="8.5" y="6" width="3" height="13" fill="${i===2?"#d2384a":"#E4A900"}"/><ellipse cx="7" cy="4.5" rx="3" ry="2" fill="#E4A900"/><ellipse cx="13" cy="4.5" rx="3" ry="2" fill="#E4A900"/></svg>`;
+const sackPip = () => `<svg viewBox="0 0 20 20"><path d="M7 4 Q2 8 3 15 Q4 19 10 19 Q16 19 17 15 Q18 8 13 4Z" fill="#9c2a35" stroke="#5e1720"/><path d="M7 4.5 Q10 6 13 4.5" stroke="#E4A900" stroke-width="1.6" fill="none"/><text x="10" y="16" text-anchor="middle" font-size="9" font-weight="800" fill="#E4A900" font-family="system-ui,sans-serif">$</text></svg>`;
+const coal = `<svg viewBox="0 0 40 20" style="width:52px"><path d="M2 18 l4-8 8 1 3 7z" fill="#1b1b1d" stroke="#45454a"/><path d="M14 18 l5-11 9 2 2 9z" fill="#232326" stroke="#45454a"/><path d="M28 18 l4-6 6 1 1 5z" fill="#1b1b1d" stroke="#45454a"/></svg>`;
+
+/* ---------- slides ---------- */
+function stats(D) {
+  const reps = D.reps.filter(r => !isGroup(r));
+  const total = reps.reduce((s, r) => s + r.amount, 0);
+  const d = new Date((D.asOf || "2026-12-01") + "T12:00:00");
+  const daysLeft = Math.max(31 - d.getDate(), 0);
+  const gap = Math.max(D.goal - total, 0);
+  const teams = {};
+  reps.forEach(r => { if (r.team) { teams[r.team] = teams[r.team] || {name: r.team, total: 0}; teams[r.team].total += r.amount; } });
+  return {reps: [...reps].sort((a, b) => b.amount - a.amount), total, gap, daysLeft, pct: D.goal ? total / D.goal * 100 : 0,
+    pace: daysLeft ? gap / daysLeft : 0, teams: Object.values(teams).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))};
+}
+function overview(key, D, S) {
+  const [whole, cents] = usd(S.total).split(".");
+  const per = D.goal / 50;
+  return `<div class="ov">
+    <div class="panel">
+      <div><div class="lbl">Invoiced so far</div>
+      <div class="big num">${esc(whole)}<small>.${esc(cents)}</small></div>
+      <div class="goal">of a <b>${esc(usd(D.goal, 0))}</b> goal</div></div>
+      <div><div class="bar"><div class="fill" style="width:${Math.min(S.pct, 100).toFixed(2)}%"></div></div>
+      <div class="ticks num">${[0,.25,.5,.75,1].map(f => `<span>${f ? esc(short(D.goal*f)) : "$0"}</span>`).join("")}</div></div>
+      <div class="stats">
+        <div class="stat"><div class="lbl">To goal</div><div class="v num">${S.pct.toFixed(1)}%</div></div>
+        <div class="stat"><div class="lbl">Still to go</div><div class="v num">${esc(short(S.gap))}</div></div>
+        <div class="stat"><div class="lbl">Needed per day</div><div class="v num">${S.daysLeft ? esc(short(S.pace)) : "—"}</div></div>
+        <div class="stat"><div class="lbl">Days left</div><div class="v num">${S.daysLeft}</div></div>
+      </div>
+      <div class="top3">${S.reps.slice(0, 3).map((r, i) => `<div><i>#${i+1}</i><b>${esc(r.code)}</b><span class="num">${esc(short(r.amount))}</span></div>`).join("")}</div>
+    </div>
+    <div class="art">${key === "onefive" ? treeSvg(S.total, D.goal) : houseSvg(S.total, D.goal)}
+      <div class="cap">Every light = <b>${esc(short(per))}</b> invoiced. ${TEAMS[key].art}.</div></div>
+  </div>`;
+}
+function race(key, D, S) {
+  const list = S.teams, lead = (list[0] && list[0].total) || 0, names = list.map(t => t.name).sort();
+  const n = Math.max(list.length, 1), lh = Math.min(120, Math.floor((530 - 14 * (n - 1)) / n));
+  const colors = ["#E4A900","#21b3b9","#c77db5","#d2384a","#7ab830","#fbf7fa"];
+  const draw = key === "onefive" ? gingerbread : reindeer, w = key === "onefive" ? lh * 0.8 : lh * 1.33;
+  return `<div class="panel race"><div class="h2">${TEAMS[key].race}<span>By team · December invoiced · leader sets the pace</span></div>
+    <div class="lanes" style="--lh:${lh}px">${list.map((t, i) => {
+      const f = lead > 0 ? Math.max(0, t.total / lead) : 0;
+      return `<div class="lane${i === 0 && lead > 0 ? " first" : ""}">
+        <div class="who"><span class="rank">${i+1}</span><span class="tname">${esc(t.name)}</span><span class="tamt num">${esc(short(t.total))}</span></div>
+        <div class="track"><div class="trail" style="width:calc(${(f*100).toFixed(2)}% - ${(f*(w+18) - 30).toFixed(0)}px)"></div>
+        <div class="runner" style="left:calc(${(f*100).toFixed(2)}% - ${(f*(w+18)).toFixed(0)}px)">${draw(colors[names.indexOf(t.name) % colors.length])}</div></div></div>`;
+    }).join("")}</div></div>`;
+}
+function board(key, D, S) {
+  const T = TEAMS[key], top = (S.reps[0] && S.reps[0].amount) || 0;
+  const cols = Math.max(4, Math.ceil(S.reps.length / 7));
+  const legend = key === "onefive" ? "A gift at $1, $2.5K, $5K, $10K, $20K and $40K · coal at $0 or below" : "Santa's money sack grows at $1, $10K, $25K, $50K, $100K and $200K · coal at $0 or below";
+  return `<div class="panel board"><div class="h2">${T.board}<span>${S.reps.length} reps with invoices</span></div>
+    <div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${S.reps.map((r, i) => {
+      const n = T.tiers.filter(t => r.amount >= t).length;
+      const pips = n ? Array.from({length: n}, (_, k) => key === "onefive" ? giftPip(k) : sackPip()).join("") : coal;
+      return `<div class="cell${r.amount > 0 && r.amount === top ? " lead" : ""}${n ? "" : " coal"}">
+        <span class="r">${i+1}</span><div><div class="c">${esc(r.code)}</div><div class="a num">${esc(usd(r.amount, 0))}</div></div><div class="pips">${pips}</div></div>`;
+    }).join("")}</div><div class="legend">${legend}</div></div>`;
+}
+
+/* ---------- cycle ---------- */
+let DATA = {};
+try { DATA = JSON.parse($("seed").textContent); } catch (e) {}
+const ROUTE = {"one-to-five": ["onefive"], "six-plus": ["sixplus"]}[location.hash.slice(1)] || ["onefive", "sixplus"];
+const KINDS = [["overview", "Overview"], ["race", null], ["board", null]];
+const SHORT = {onefive: {race: "Gingerbread race", board: "Stockings"}, sixplus: {race: "Reindeer race", board: "Chimneys"}};
+const SLIDES = [];
+ROUTE.forEach(key => { if (DATA[key]) KINDS.forEach(([kind, label]) => SLIDES.push({key, kind, label: TEAMS[key].name + " · " + (label || SHORT[key][kind])})); });
+
+$("slides").innerHTML = SLIDES.map(s => {
+  const D = DATA[s.key], S = stats(D);
+  return `<section class="slide">${s.kind === "overview" ? overview(s.key, D, S) : s.kind === "race" ? race(s.key, D, S) : board(s.key, D, S)}</section>`;
+}).join("");
+$("chips").style.setProperty("--dur", SECONDS + "s");
+$("chips").innerHTML = SLIDES.map(s => `<div class="chip"><i></i><span>${esc(s.label)}</span></div>`).join("");
+
+const els = [...document.querySelectorAll(".slide")], chips = [...document.querySelectorAll(".chip")];
+let cur = -1;
+function show(i) {
+  cur = i;
+  const s = SLIDES[i], D = DATA[s.key], T = TEAMS[s.key];
+  $("stage").dataset.team = s.key;
+  $("title").innerHTML = `<b>${esc(T.name)}</b> Team Holiday Push`;
+  $("badge").innerHTML = T.badge;
+  const u = new Date(D.updatedAt);
+  $("updDate").textContent = isNaN(u) ? "—" : u.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York"});
+  $("updTime").textContent = isNaN(u) ? "" : u.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}) + " ET";
+  els.forEach((e, k) => e.classList.toggle("on", k === i));
+  chips.forEach((c, k) => { c.classList.toggle("on", k === i); c.classList.toggle("done", k < i); const b = c.querySelector("i"); b.style.animation = "none"; b.offsetWidth; b.style.animation = ""; });
+}
+window.tvShow = show;
+/* hosted copy: reload every 15 minutes so a new upload shows up on its own */
+setTimeout(() => location.reload(), 15 * 60 * 1000);
+if (SLIDES.length) { show(0); setInterval(() => show((cur + 1) % SLIDES.length), SECONDS * 1000); }
+
+/* fit the 1920x1080 stage to the screen */
+/* fill whatever space the viewer gives us: scale to the tighter side, then stretch the stage to cover the rest */
+const fit = () => {
+  const W = innerWidth, H = innerHeight, s = Math.min(W / 1920, H / 1080), st = $("stage");
+  st.style.width = (W / s) + "px"; st.style.height = (H / s) + "px";
+  st.style.transform = `translate(-50%,-50%) scale(${s})`;
+  $("snow").width = Math.ceil(W / s); $("snow").height = Math.ceil(H / s);
+};
+fit(); addEventListener("resize", fit);
+
+/* light snow */
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const c = $("snow"), x = c.getContext("2d"), f = [];
+  for (let i = 0; i < 60; i++) f.push({x: Math.random()*c.width, y: Math.random()*c.height, r: Math.random()*2.6 + .8, s: Math.random()*.6 + .3, d: Math.random()*6.3});
+  const loop = () => { x.clearRect(0, 0, c.width, c.height); x.fillStyle = "rgba(251,247,250,.6)";
+    f.forEach(p => { p.y += p.s; p.d += .01; p.x += Math.sin(p.d) * .4; if (p.y > c.height + 4) { p.y = -4; p.x = Math.random()*c.width; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); });
+    requestAnimationFrame(loop); };
+  loop();
+}
+}
+</script>
+</body>
+</html>
