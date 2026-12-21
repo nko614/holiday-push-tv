@@ -299,8 +299,8 @@ const KINDS = [["overview", "Overview"], ["race", null], ["board", null]];
 const SHORT = {onefive: {race: "Gingerbread race", board: "Stockings"}, sixplus: {race: "Reindeer race", board: "Chimneys"}};
 const SLIDES = [];
 ROUTE.forEach(key => { if (DATA[key]) KINDS.forEach(([kind, label]) => SLIDES.push({key, kind, label: TEAMS[key].name + " · " + (label || SHORT[key][kind])})); });
-SLIDES.push({key: "party", kind: "photo", label: "Holiday Party", kicker: "December 2026", title: "<b>Odoo</b> Holiday Party 2026", html: `<div class="photo"><img src="party.jpg" alt="Odoo Holiday Party 2026"></div>`});
-SLIDES.push({key: "party", kind: "photo", label: "Brand Ambassador", kicker: "Odoo US East", title: "<b>Local</b> Brand Ambassador", html: `<div class="amb"><div class="amb-text"><div class="kick">Meet our newest recruit</div><div class="name">Stetson</div><div class="sub">Future Odoo Rep in 2046</div><div class="note">Already repping the beanie.</div></div><div class="photo"><img src="stetson.jpg" alt="Stetson in an Odoo beanie"></div></div>`});
+SLIDES.push({key: "party", kind: "photo", label: "Holiday Party", secs: 5, kicker: "December 2026", title: "<b>Odoo</b> Holiday Party 2026", html: `<div class="photo"><img src="party.jpg" alt="Odoo Holiday Party 2026"></div>`});
+SLIDES.push({key: "party", kind: "photo", label: "Brand Ambassador", secs: 7, kicker: "Odoo US East", title: "<b>Local</b> Brand Ambassador", html: `<div class="amb"><div class="amb-text"><div class="kick">Meet our newest recruit</div><div class="name">Stetson</div><div class="sub">Future Odoo Rep in 2046</div><div class="note">Already repping the beanie.</div></div><div class="photo"><img src="stetson.jpg" alt="Stetson in an Odoo beanie"></div></div>`});
 
 $("slides").innerHTML = SLIDES.map(s => {
   if (s.kind === "photo") return `<section class="slide">${s.html}</section>`;
@@ -308,7 +308,7 @@ $("slides").innerHTML = SLIDES.map(s => {
   return `<section class="slide">${s.kind === "overview" ? overview(s.key, D, S) : s.kind === "race" ? race(s.key, D, S) : board(s.key, D, S)}</section>`;
 }).join("");
 $("chips").style.setProperty("--dur", SECONDS + "s");
-$("chips").innerHTML = SLIDES.map(s => `<div class="chip"><i></i><span>${esc(s.label)}</span></div>`).join("");
+$("chips").innerHTML = SLIDES.map(s => `<div class="chip" style="--dur:${s.secs || SECONDS}s"><i></i><span>${esc(s.label)}</span></div>`).join("");
 
 const els = [...document.querySelectorAll(".slide")], chips = [...document.querySelectorAll(".chip")];
 let cur = -1;
@@ -333,7 +333,9 @@ function show(i) {
 window.tvShow = show;
 /* hosted copy: reload every 15 minutes so a new upload shows up on its own */
 setTimeout(() => location.reload(), 15 * 60 * 1000);
-if (SLIDES.length) { show(0); setInterval(() => show((cur + 1) % SLIDES.length), SECONDS * 1000); }
+/* each slide stays up for its own time: 15 s unless it sets secs */
+const next = () => setTimeout(() => { show((cur + 1) % SLIDES.length); next(); }, (SLIDES[cur].secs || SECONDS) * 1000);
+if (SLIDES.length) { show(0); next(); }
 
 /* fit the 1920x1080 stage to the screen */
 /* measure the page itself: some TV browsers report a window size that is larger than the area they lay the page out in */
