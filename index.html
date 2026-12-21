@@ -16,6 +16,8 @@
 html,body{height:100%;margin:0;overflow:hidden;background:#05080f;color:var(--snow);font-family:var(--body);cursor:none}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%);transform-origin:center;overflow:hidden;
   background:radial-gradient(1400px 600px at 50% -15%,var(--glow),transparent 70%),var(--bg);transition:background .8s}
+#stage[data-team=party]{--bg:#1d1030;--glow:rgba(160,90,200,.5);--card:rgba(45,25,70,.95);--g1:var(--gold);--g2:#c77db5}
+[hidden]{display:none!important}
 #stage[data-team=sixplus]{--bg:#121831;--glow:rgba(60,78,150,.55);--card:rgba(28,37,74,.97);--g1:var(--berry);--g2:var(--gold);--ring:#7ab830}
 #snow{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#snow{display:none}}
@@ -45,12 +47,12 @@ h1 b{color:var(--gold)}
 <div class="garland" aria-hidden="true"></div>
 <header>
   <div>
-    <div class="kicker">December 2026 invoicing</div>
+    <div class="kicker" id="kicker">December 2026 invoicing</div>
     <h1 id="title"><b>1–5</b> Team Holiday Push</h1>
   </div>
   <div class="side">
     <div class="badge" id="badge"></div>
-    <div class="upd">Last updated<b id="updDate"></b><span id="updTime"></span></div>
+    <div class="upd" id="upd">Last updated<b id="updDate"></b><span id="updTime"></span></div>
   </div>
 </header>
 
@@ -118,6 +120,9 @@ h1 b{color:var(--gold)}
 .pips{display:flex;gap:4px;align-items:center}
 .pips svg{width:26px;height:26px}
 .legend{font-size:22px;color:var(--muted);margin-top:16px}
+/* party photo */
+.photo{height:100%;border-radius:28px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 40%}
 </style>
 <main id="slides"></main>
 
@@ -286,8 +291,10 @@ const KINDS = [["overview", "Overview"], ["race", null], ["board", null]];
 const SHORT = {onefive: {race: "Gingerbread race", board: "Stockings"}, sixplus: {race: "Reindeer race", board: "Chimneys"}};
 const SLIDES = [];
 ROUTE.forEach(key => { if (DATA[key]) KINDS.forEach(([kind, label]) => SLIDES.push({key, kind, label: TEAMS[key].name + " · " + (label || SHORT[key][kind])})); });
+SLIDES.push({key: "party", kind: "photo", label: "Holiday Party"});
 
 $("slides").innerHTML = SLIDES.map(s => {
+  if (s.kind === "photo") return `<section class="slide"><div class="photo"><img src="party.jpg" alt="Odoo Holiday Party 2026"></div></section>`;
   const D = DATA[s.key], S = stats(D);
   return `<section class="slide">${s.kind === "overview" ? overview(s.key, D, S) : s.kind === "race" ? race(s.key, D, S) : board(s.key, D, S)}</section>`;
 }).join("");
@@ -298,6 +305,12 @@ const els = [...document.querySelectorAll(".slide")], chips = [...document.query
 let cur = -1;
 function show(i) {
   cur = i;
+  els.forEach((e, k) => e.classList.toggle("on", k === i));
+  chips.forEach((c, k) => { c.classList.toggle("on", k === i); c.classList.toggle("done", k < i); const b = c.querySelector("i"); b.style.animation = "none"; b.offsetWidth; b.style.animation = ""; });
+  const party = SLIDES[i].kind === "photo";
+  $("kicker").textContent = party ? "December 2026" : "December 2026 invoicing";
+  $("badge").hidden = party; $("upd").hidden = party;
+  if (party) { $("stage").dataset.team = "party"; $("title").innerHTML = "<b>Odoo</b> Holiday Party 2026"; return; }
   const s = SLIDES[i], D = DATA[s.key], T = TEAMS[s.key];
   $("stage").dataset.team = s.key;
   $("title").innerHTML = `<b>${esc(T.name)}</b> Team Holiday Push`;
