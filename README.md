@@ -8,6 +8,8 @@ Files: `index.html`, `grinch.jpg`, `channel-grinch.jpg`. They have to sit in the
 
 Add `#one-to-five` or `#six-plus` to the address to show one team only.
 
+If a TV cuts off the edges, add `?size=90` to the address to draw the picture at 90% of the screen. Any percentage works, and it goes before the `#` part: `?size=90#six-plus`.
+
 ## Updating the numbers
 
 All data is in the `<script type="application/json" id="seed">` line of `index.html`. There is one block per team (`onefive`, `sixplus`).

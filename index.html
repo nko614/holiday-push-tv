@@ -315,8 +315,10 @@ if (SLIDES.length) { show(0); setInterval(() => show((cur + 1) % SLIDES.length),
 
 /* fit the 1920x1080 stage to the screen */
 /* fill whatever space the viewer gives us: scale to the tighter side, then stretch the stage to cover the rest */
+/* ?size=90 draws the picture at 90% of the screen, for TVs that crop the edges */
+const SIZE = (+new URLSearchParams(location.search).get("size") || 100) / 100;
 const fit = () => {
-  const W = innerWidth, H = innerHeight, s = Math.min(W / 1920, H / 1080), st = $("stage");
+  const W = innerWidth * SIZE, H = innerHeight * SIZE, s = Math.min(W / 1920, H / 1080), st = $("stage");
   st.style.width = (W / s) + "px"; st.style.height = (H / s) + "px";
   st.style.transform = `translate(-50%,-50%) scale(${s})`;
   $("snow").width = Math.ceil(W / s); $("snow").height = Math.ceil(H / s);
