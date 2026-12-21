@@ -318,8 +318,15 @@ if (SLIDES.length) { show(0); setInterval(() => show((cur + 1) % SLIDES.length),
 /* fill whatever space the viewer gives us: scale to the tighter side, then stretch the stage to cover the rest */
 /* ?size=90 draws the picture at 90% of the screen, for TVs that crop the edges */
 const SIZE = (+new URLSearchParams(location.search).get("size") || 100) / 100;
+/* TV browsers can report a window larger than the screen, so take the smallest of the sizes on offer */
+const DBG = document.body.appendChild(document.createElement("pre")); /* TEMPORARY readout to diagnose the TV, remove after */
+DBG.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;margin:0;padding:10px;background:#000;color:#0f0;font:16px/1.3 monospace";
 const fit = () => {
-  const R = document.documentElement, W = R.clientWidth * SIZE, H = R.clientHeight * SIZE, s = Math.min(W / 1920, H / 1080), st = $("stage");
+  const R = document.documentElement, V = window.visualViewport || {width: Infinity, height: Infinity};
+  const W = Math.min(R.clientWidth, innerWidth, screen.width, V.width) * SIZE, H = Math.min(R.clientHeight, innerHeight, screen.height, V.height) * SIZE;
+  const s = Math.min(W / 1920, H / 1080), st = $("stage");
+  DBG.textContent = "inner " + innerWidth + "x" + innerHeight + "\nclient " + R.clientWidth + "x" + R.clientHeight + "\nscreen " + screen.width + "x" + screen.height +
+    "\nvv " + V.width + "x" + V.height + " scale " + V.scale + "\ndpr " + devicePixelRatio + "\n" + navigator.userAgent.replace(/.*?\) /, "").slice(0, 60);
   st.style.width = (W / s) + "px"; st.style.height = (H / s) + "px";
   st.style.transform = `translate(-50%,-50%) scale(${s})`;
   $("snow").width = Math.ceil(W / s); $("snow").height = Math.ceil(H / s);
