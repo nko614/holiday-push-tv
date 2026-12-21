@@ -123,12 +123,20 @@ h1 b{color:var(--gold)}
 /* party photo */
 .photo{height:100%;border-radius:28px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.45)}
 .photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.amb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;height:100%}
+.amb .photo{height:100%;aspect-ratio:3/4}
+.amb .photo img{object-position:center 30%}
+.amb-text{display:flex;flex-direction:column;justify-content:center;gap:18px;padding:56px;border-radius:28px;background:var(--card);border:1px solid var(--line)}
+.amb .kick{font-size:34px;font-weight:600;color:var(--muted)}
+.amb .name{font-family:var(--display);font-weight:800;font-size:200px;line-height:.9;letter-spacing:-.03em;color:var(--gold)}
+.amb .sub{font-family:var(--display);font-weight:800;font-size:60px;line-height:1.05}
+.amb .note{font-size:30px;color:var(--muted)}
 </style>
 <main id="slides"></main>
 
 <style>
 footer{position:absolute;left:64px;right:64px;bottom:34px;height:56px;display:flex;gap:12px}
-.chip{position:relative;flex:1;border-radius:999px;border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.03)}
+.chip{position:relative;flex:1;border-radius:999px;border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.03);padding:0 8px}
 .chip i{position:absolute;top:0;bottom:0;left:0;width:0;background:rgba(228,169,0,.22)}
 .chip span{position:relative;white-space:nowrap}
 .chip.on{color:var(--snow);border-color:var(--gold)}
@@ -291,10 +299,11 @@ const KINDS = [["overview", "Overview"], ["race", null], ["board", null]];
 const SHORT = {onefive: {race: "Gingerbread race", board: "Stockings"}, sixplus: {race: "Reindeer race", board: "Chimneys"}};
 const SLIDES = [];
 ROUTE.forEach(key => { if (DATA[key]) KINDS.forEach(([kind, label]) => SLIDES.push({key, kind, label: TEAMS[key].name + " · " + (label || SHORT[key][kind])})); });
-SLIDES.push({key: "party", kind: "photo", label: "Holiday Party"});
+SLIDES.push({key: "party", kind: "photo", label: "Holiday Party", kicker: "December 2026", title: "<b>Odoo</b> Holiday Party 2026", html: `<div class="photo"><img src="party.jpg" alt="Odoo Holiday Party 2026"></div>`});
+SLIDES.push({key: "party", kind: "photo", label: "Brand Ambassador", kicker: "Odoo US East", title: "<b>Local</b> Brand Ambassador", html: `<div class="amb"><div class="amb-text"><div class="kick">Meet our newest recruit</div><div class="name">Stetson</div><div class="sub">Future Odoo Rep in 2046</div><div class="note">Already repping the beanie.</div></div><div class="photo"><img src="stetson.jpg" alt="Stetson in an Odoo beanie"></div></div>`});
 
 $("slides").innerHTML = SLIDES.map(s => {
-  if (s.kind === "photo") return `<section class="slide"><div class="photo"><img src="party.jpg" alt="Odoo Holiday Party 2026"></div></section>`;
+  if (s.kind === "photo") return `<section class="slide">${s.html}</section>`;
   const D = DATA[s.key], S = stats(D);
   return `<section class="slide">${s.kind === "overview" ? overview(s.key, D, S) : s.kind === "race" ? race(s.key, D, S) : board(s.key, D, S)}</section>`;
 }).join("");
@@ -308,9 +317,9 @@ function show(i) {
   els.forEach((e, k) => e.classList.toggle("on", k === i));
   chips.forEach((c, k) => { c.classList.toggle("on", k === i); c.classList.toggle("done", k < i); const b = c.querySelector("i"); b.style.animation = "none"; b.offsetWidth; b.style.animation = ""; });
   const party = SLIDES[i].kind === "photo";
-  $("kicker").textContent = party ? "December 2026" : "December 2026 invoicing";
+  $("kicker").textContent = party ? SLIDES[i].kicker : "December 2026 invoicing";
   $("badge").hidden = party; $("upd").hidden = party;
-  if (party) { $("stage").dataset.team = "party"; $("title").innerHTML = "<b>Odoo</b> Holiday Party 2026"; return; }
+  if (party) { $("stage").dataset.team = "party"; $("title").innerHTML = SLIDES[i].title; return; }
   const s = SLIDES[i], D = DATA[s.key], T = TEAMS[s.key];
   $("stage").dataset.team = s.key;
   $("title").innerHTML = `<b>${esc(T.name)}</b> Team Holiday Push`;
