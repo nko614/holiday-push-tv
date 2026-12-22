@@ -300,7 +300,6 @@ const SHORT = {onefive: {race: "Gingerbread race", board: "Stockings"}, sixplus:
 const SLIDES = [];
 ROUTE.forEach(key => { if (DATA[key]) KINDS.forEach(([kind, label]) => SLIDES.push({key, kind, label: TEAMS[key].name + " · " + (label || SHORT[key][kind])})); });
 SLIDES.unshift({key: "party", kind: "photo", label: "Closer of the Day", secs: 10, kicker: "Tuesday, December 22", title: "<b>Closer</b> of the Day", html: `<div class="amb"><div class="amb-text"><div class="kick">6+ Team · Team ALMA</div><div class="name">SECL</div><div class="sub">$3,903 MRR</div><div class="note">Closed today. Ring the bell.</div></div><div class="photo"><img src="closer.jpg" alt="SECL, Closer of the Day"></div></div>`});
-SLIDES.push({key: "party", kind: "photo", label: "Brand Ambassador", secs: 7, kicker: "Odoo US East", title: "<b>Local</b> Brand Ambassador", html: `<div class="amb"><div class="amb-text"><div class="kick">Meet our newest recruit</div><div class="name">Stetson</div><div class="sub">Future Odoo Rep in 2046</div><div class="note">Already repping the beanie.</div></div><div class="photo"><img src="stetson.jpg" alt="Stetson in an Odoo beanie"></div></div>`});
 
 $("slides").innerHTML = SLIDES.map(s => {
   if (s.kind === "photo") return `<section class="slide">${s.html}</section>`;
